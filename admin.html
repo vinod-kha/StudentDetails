@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin · Student Performance</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Syne:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="header__inner">
+        <a class="brand" href="index.html">
+          <span class="brand__mark">SP</span>
+          Student Performance
+        </a>
+        <nav class="nav">
+          <span class="chip" id="userChip"></span>
+          <button type="button" class="btn btn--ghost" id="btnLogout">Logout</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap wrap--wide">
+      <section class="hero" style="padding-bottom: 0.4rem">
+        <h1 style="font-size: clamp(1.5rem, 4.5vw, 2rem)">Admin dashboard</h1>
+        <p>Search by name or student ID. Only admins see full records and predictions.</p>
+      </section>
+
+      <div class="panel">
+        <h2>Search students</h2>
+        <p class="desc">Match against student name or student ID.</p>
+        <form id="searchForm" class="grid" style="grid-template-columns: 1fr auto; align-items: end">
+          <div class="field">
+            <label for="q">Name or Student ID</label>
+            <input id="q" name="q" placeholder="e.g. Aisha or STU2026001" />
+          </div>
+          <button type="submit" class="btn btn--primary">Search</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Results <span id="count" class="hint"></span></h2>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Student ID</th>
+                <th>Name</th>
+                <th>College</th>
+                <th>Branch</th>
+                <th>Avg marks</th>
+                <th>Predicted</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel hidden" id="detailPanel">
+        <h2>Student details</h2>
+        <p class="desc" id="detailTitle"></p>
+        <div class="detail-grid" id="detailGrid"></div>
+
+        <h2 class="section-title">Subject marks</h2>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Marks</th>
+              </tr>
+            </thead>
+            <tbody id="marksBody"></tbody>
+          </table>
+        </div>
+
+        <h2 class="section-title">Performance prediction</h2>
+        <div id="predictionBox"></div>
+      </div>
+    </main>
+
+    <script src="js/app.js"></script>
+    <script>
+      (function () {
+        var session = SPPS.requireRole("admin", "login.html");
+        if (!session) return;
+
+        SPPS.renderHeaderUser(document.getElementById("userChip"));
+        document.getElementById("btnLogout").onclick = function () {
+          SPPS.logout();
+          window.location.href = "index.html";
+        };
+
+        var tbody = document.getElementById("tbody");
+        var count = document.getElementById("count");
+        var detailPanel = document.getElementById("detailPanel");
+        var selectedId = null;
+
+        function rowHtml(s) {
+          var p = SPPS.predict(s);
+          return (
+            "<tr data-id=\"" +
+            s.studentId.replace(/"/g, "") +
+            "\">" +
+            "<td>" +
+            s.studentId +
+            "</td>" +
+            "<td>" +
+            s.name +
+            "</td>" +
+            "<td>" +
+            s.college +
+            "</td>" +
+            "<td>" +
+            s.branch +
+            "</td>" +
+            "<td>" +
+            p.avgMarks +
+            "</td>" +
+            "<td>" +
+            p.score +
+            " (" +
+            p.grade +
+            ")</td>" +
+            '<td><button type="button" class="btn btn--accent" data-view="' +
+            s.studentId.replace(/"/g, "&quot;") +
+            '">View</button></td>' +
+            "</tr>"
+          );
+        }
+
+        function renderList(list) {
+          count.textContent = "(" + list.length + ")";
+          if (!list.length) {
+            tbody.innerHTML =
+              '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:1.5rem">No students found. Ask students to sign up first.</td></tr>';
+            return;
+          }
+          tbody.innerHTML = list.map(rowHtml).join("");
+        }
+
+        function showDetail(studentId) {
+          var s = SPPS.findByStudentId(studentId);
+          if (!s) return;
+          selectedId = s.studentId;
+          detailPanel.classList.remove("hidden");
+          document.getElementById("detailTitle").textContent =
+            s.name + " · " + s.studentId;
+
+          var rows = [
+            ["Student ID", s.studentId],
+            ["Username", s.username],
+            ["Name", s.name],
+            ["Age", s.age],
+            ["Phone", s.phone],
+            ["Address", s.address],
+            ["College", s.college],
+            ["Branch", s.branch],
+            ["Year", s.year],
+            ["Attendance", s.attendance + "%"],
+            ["Study hours / day", s.studyHours],
+          ];
+          document.getElementById("detailGrid").innerHTML = rows
+            .map(function (r) {
+              return "<div><span>" + r[0] + "</span><strong>" + r[1] + "</strong></div>";
+            })
+            .join("");
+
+          document.getElementById("marksBody").innerHTML = SPPS.SUBJECTS.map(function (label, i) {
+            return "<tr><td>" + label + "</td><td>" + s.marks[i] + "</td></tr>";
+          }).join("");
+
+          SPPS.fillPredictionBox(document.getElementById("predictionBox"), s);
+          detailPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
+        tbody.addEventListener("click", function (e) {
+          var btn = e.target.closest("[data-view]");
+          if (!btn) return;
+          showDetail(btn.getAttribute("data-view"));
+        });
+
+        document.getElementById("searchForm").onsubmit = function (e) {
+          e.preventDefault();
+          renderList(SPPS.searchStudents(document.getElementById("q").value));
+        };
+
+        renderList(SPPS.getStudents());
+      })();
+    </script>
+  </body>
+</html>
