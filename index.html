@@ -1,1 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Student Performance</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Syne:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="header__inner">
+        <a class="brand" href="index.html">
+          <span class="brand__mark">SP</span>
+          <span class="brand__text">
+            <span class="brand__title">Student Performance</span>
+            <span class="brand__sub">SIT degree college, Tumkuru</span>
+          </span>
+        </a>
+        <nav class="nav">
+          <a class="btn btn--ghost" href="login.html">Login</a>
+          <a class="btn btn--primary" href="login.html?mode=signup">Sign up</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <p class="hero__college">SIT degree college, Tumkuru</p>
+        <h1>Student Performance</h1>
+        <p>
+          Your effort today builds the academic success you earn tomorrow.
+        </p>
+        <div class="cta">
+          <a class="btn btn--primary" href="login.html?mode=signup">Student sign up</a>
+          <a class="btn btn--ghost" href="login.html">Student / Admin login</a>
+        </div>
+      </section>
+
+      <h2 class="section-title">1. Project workflow diagram</h2>
+      <div class="flow">
+        <div class="flow__card">
+          <strong>1. Start</strong>
+          <span>Open the application</span>
+        </div>
+        <div class="flow__arrow">↓</div>
+        <div class="flow__card">
+          <strong>2. Admin / Student Login</strong>
+          <span>Enter username and password</span>
+        </div>
+        <div class="flow__arrow">↓</div>
+        <div class="flow__card">
+          <strong>3. Student Data Collection</strong>
+          <span>Name, attendance, marks, study hours</span>
+        </div>
+        <div class="flow__arrow">↓</div>
+        <div class="flow__card">
+          <strong>4. Data Preprocessing</strong>
+          <span>Clean and prepare the data</span>
+        </div>
+        <div class="flow__arrow">↓</div>
+        <div class="flow__card">
+          <strong>5. Machine Learning Model</strong>
+          <span>Train and test the model</span>
+        </div>
+        <div class="flow__arrow">↓</div>
+        <div class="flow__card">
+          <strong>6. Performance Prediction</strong>
+          <span>Predict expected academic performance</span>
+        </div>
+      </div>
+
+      <p class="footer">
+        SIT degree college, Tumkuru · demo admin: admin / admin123
+      </p>
+    </main>
+
+    <script src="js/app.js"></script>
+    <script>
+      (function () {
+        var s = SPPS.getSession();
+        if (!s) return;
+        if (s.role === "admin") window.location.replace("admin.html");
+        else if (s.role === "student") window.location.replace("student.html");
+      })();
+    </script>
+  </body>
+</html>
 
