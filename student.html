@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My profile · Student Performance</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Syne:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="header__inner">
+        <a class="brand" href="index.html">
+          <span class="brand__mark">SP</span>
+          Student Performance
+        </a>
+        <nav class="nav">
+          <span class="chip" id="userChip"></span>
+          <button type="button" class="btn btn--ghost" id="btnLogout">Logout</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero" style="padding-bottom: 0.4rem">
+        <h1 style="font-size: clamp(1.5rem, 4.5vw, 2rem)">Student profile</h1>
+        <p id="heroDesc">Complete your details, attendance, and 6 subject marks. Logout when finished.</p>
+      </section>
+
+      <div id="msg" class="hidden"></div>
+
+      <div class="panel">
+        <h2 id="detailsHeading">Your details</h2>
+        <p class="desc" id="detailsDesc">
+          Student ID is unique and cannot be changed after signup. Fill the remaining fields here.
+        </p>
+        <form id="profileForm" class="grid">
+          <div class="grid grid--2">
+            <div class="field">
+              <label for="studentId">Student ID</label>
+              <input id="studentId" name="studentId" readonly />
+            </div>
+            <div class="field">
+              <label for="username">Username</label>
+              <input id="username" name="username" readonly />
+            </div>
+          </div>
+          <div class="field">
+            <label for="fullName">Full name (unique)</label>
+            <input id="fullName" name="fullName" required />
+          </div>
+          <div class="grid grid--2">
+            <div class="field">
+              <label for="age">Age</label>
+              <input id="age" name="age" type="number" min="10" max="80" required />
+            </div>
+            <div class="field">
+              <label for="phone">Phone</label>
+              <input id="phone" name="phone" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="address">Address</label>
+            <textarea id="address" name="address" rows="2" required></textarea>
+          </div>
+          <div class="grid grid--2">
+            <div class="field">
+              <label for="college">College name</label>
+              <input id="college" name="college" value="SIT degree college, Tumkuru" readonly />
+              <span class="hint">Fixed for this campus</span>
+            </div>
+            <div class="field">
+              <label for="branch">Branch</label>
+              <input id="branch" name="branch" required placeholder="e.g. CSE" />
+            </div>
+          </div>
+          <div class="grid grid--2">
+            <div class="field">
+              <label for="year">Current year of study</label>
+              <select id="year" name="year" required>
+                <option value="">Select</option>
+                <option>1</option>
+                <option>2</option>
+                <option>3</option>
+                <option>4</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="attendance">Attendance (%)</label>
+              <input id="attendance" name="attendance" type="number" min="0" max="100" step="0.1" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="studyHours">Study hours (per day)</label>
+            <input id="studyHours" name="studyHours" type="number" min="0" max="16" step="0.1" required />
+          </div>
+
+          <h2 class="section-title" style="margin-top: 0.25rem">6 subject marks</h2>
+          <div class="grid grid--2" id="marksGrid"></div>
+
+          <div class="actions">
+            <button type="submit" class="btn btn--primary" id="btnSave">Save profile</button>
+            <button type="button" class="btn btn--ghost" id="btnLogout2">Logout</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Your performance summary</h2>
+        <p class="desc">Read-only preview using attendance, study hours, and average of 6 marks.</p>
+        <div id="predictionBox"></div>
+      </div>
+    </main>
+
+    <script src="js/app.js"></script>
+    <script>
+      (function () {
+        var session = SPPS.requireRole("student", "login.html");
+        if (!session) return;
+
+        SPPS.renderHeaderUser(document.getElementById("userChip"));
+
+        // Always reload the latest record from localStorage by studentId
+        var student = SPPS.findByStudentId(session.studentId);
+        if (!student) {
+          SPPS.logout();
+          window.location.href = "login.html";
+          return;
+        }
+
+        var form = document.getElementById("profileForm");
+        var msg = document.getElementById("msg");
+        var predictionBox = document.getElementById("predictionBox");
+
+        function el(id) {
+          return document.getElementById(id);
+        }
+
+        function setField(id, value) {
+          var node = el(id);
+          if (!node) return;
+          node.value = value == null || value === "" ? "" : String(value);
+        }
+
+        function fillForm(record) {
+          setField("studentId", record.studentId);
+          setField("username", record.username);
+          setField("fullName", record.name);
+          setField("age", record.age);
+          setField("phone", record.phone);
+          setField("address", record.address);
+          setField("college", SPPS.DEFAULT_COLLEGE);
+          setField("branch", record.branch);
+          setField("year", record.year);
+          setField("attendance", record.attendance);
+          setField("studyHours", record.studyHours);
+          el("marksGrid").innerHTML = SPPS.marksInputsHtml(record.marks || []);
+        }
+
+        function refreshPrediction(record) {
+          if (SPPS.isProfileComplete(record)) {
+            SPPS.fillPredictionBox(predictionBox, record);
+          } else {
+            predictionBox.innerHTML =
+              '<p class="desc">Save attendance, study hours, and marks to see your prediction.</p>';
+          }
+        }
+
+        function applyCompleteState(complete) {
+          if (complete) {
+            el("heroDesc").textContent =
+              "Welcome back. Your saved profile, marks, and prediction are loaded from this browser.";
+            el("detailsHeading").textContent = "Your saved details";
+            el("detailsDesc").textContent =
+              "All fields below were restored from your last save. You can edit and update anytime.";
+            el("btnSave").textContent = "Update profile";
+          } else {
+            el("heroDesc").textContent =
+              "Complete your details, attendance, and 6 subject marks. Logout when finished.";
+            el("detailsHeading").textContent = "Your details";
+            el("detailsDesc").textContent =
+              "Student ID is unique and cannot be changed after signup. Fill the remaining fields here.";
+            el("btnSave").textContent = "Save profile";
+          }
+        }
+
+        fillForm(student);
+        applyCompleteState(SPPS.isProfileComplete(student));
+        refreshPrediction(student);
+
+        function showMsg(text, ok) {
+          msg.className = ok ? "ok" : "error";
+          msg.textContent = text;
+          msg.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        function doLogout() {
+          SPPS.logout();
+          window.location.href = "index.html";
+        }
+
+        el("btnLogout").onclick = doLogout;
+        el("btnLogout2").onclick = doLogout;
+
+        form.onsubmit = function (e) {
+          e.preventDefault();
+          // Re-read studentId from storage key on session — never trust a stale object
+          var r = SPPS.updateStudentProfile(session.studentId, {
+            name: el("fullName").value,
+            age: el("age").value,
+            phone: el("phone").value,
+            address: el("address").value,
+            college: SPPS.DEFAULT_COLLEGE,
+            branch: el("branch").value,
+            year: el("year").value,
+            attendance: el("attendance").value,
+            studyHours: el("studyHours").value,
+            marks: SPPS.readMarksFromForm(form),
+          });
+          if (!r.ok) return showMsg(r.error, false);
+          student = r.student;
+          fillForm(student);
+          applyCompleteState(true);
+          SPPS.renderHeaderUser(el("userChip"));
+          refreshPrediction(student);
+          showMsg("Profile saved. You can logout when finished.", true);
+        };
+      })();
+    </script>
+  </body>
+</html>
